@@ -7,6 +7,24 @@ export function SkeletonBlock({ className = "" }: { className?: string }) {
   );
 }
 
+export function AnalyticsSkeleton() {
+  return (
+    <div className="space-y-6" aria-label="Loading settlement analytics">
+      <SkeletonBlock className="h-24 w-full rounded-2xl" />
+      <div className="grid gap-4 sm:grid-cols-3">
+        <SkeletonBlock className="h-28 rounded-2xl" />
+        <SkeletonBlock className="h-28 rounded-2xl" />
+        <SkeletonBlock className="h-28 rounded-2xl" />
+      </div>
+      <SkeletonBlock className="h-48 w-full rounded-2xl" />
+      <div className="grid gap-6 lg:grid-cols-2">
+        <SkeletonBlock className="h-72 w-full rounded-2xl" />
+        <SkeletonBlock className="h-72 w-full rounded-2xl" />
+      </div>
+    </div>
+  );
+}
+
 export function TripWorkspaceSkeleton() {
   return (
     <div className="mx-auto max-w-6xl space-y-6 px-4 py-6 sm:px-6 lg:px-8">

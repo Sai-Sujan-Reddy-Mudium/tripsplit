@@ -10,3 +10,12 @@ coverage/
 *.log
 next-env.d.ts
 tsconfig.tsbuildinfo
+.agent/
+.agents/
+AUDIT_REPORT.md
+docs/AUDIT_REPORT.md
+PRD.md
+rules.md
+tripsplit_architecture_spec.md
+product_requirements_document_prd.md
+tripsplit_complete_system_feature_specification.md
