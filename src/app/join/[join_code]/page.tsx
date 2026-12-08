@@ -57,15 +57,26 @@ export default function JoinTripPage() {
           data: { user },
         } = await supabase.auth.getUser();
 
-        const { data: tripData, error } = await supabase
-          .from("trips")
-          .select("*")
-          .ilike("join_code", rawCode)
-          .maybeSingle<Trip>();
+        let tripData: Trip | null = null;
+        const { data: rpcRows, error: rpcError } = await supabase.rpc(
+          "get_trip_preview_by_join_code",
+          { p_join_code: rawCode }
+        );
+
+        if (!rpcError && Array.isArray(rpcRows)) {
+          tripData = (rpcRows[0] as Trip | undefined) ?? null;
+        } else {
+          // Fallback if migration 002 RPC has not been applied on remote DB yet
+          const { data: tableTrip, error } = await supabase
+            .from("trips")
+            .select("*")
+            .ilike("join_code", rawCode)
+            .maybeSingle<Trip>();
+          if (error) throw error;
+          tripData = tableTrip;
+        }
 
         if (!active) return;
-
-        if (error) throw error;
 
         if (!tripData) {
           if (rawCode === DEMO_JOIN_CODE) {
