@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import { TripWorkspaceSkeleton } from "@/components/ui/Skeleton";
 import { MembersAttendancePanel } from "@/components/trip/MembersAttendancePanel";
+import { RoutePlanner } from "@/components/route/RoutePlanner";
 import { useTripStore } from "@/store/useTripStore";
 
 type WorkspaceTab = "route" | "expenses" | "members";
@@ -30,7 +31,7 @@ export function TripWorkspace({ tripId }: { tripId: string }) {
   const subscribeToTrip = useTripStore((s) => s.subscribeToTrip);
   const setActiveMemberId = useTripStore((s) => s.setActiveMemberId);
 
-  const [activeTab, setActiveTab] = useState<WorkspaceTab>("members");
+  const [activeTab, setActiveTab] = useState<WorkspaceTab>("route");
 
   useEffect(() => {
     void loadTrip(tripId);
@@ -210,9 +211,7 @@ export function TripWorkspace({ tripId }: { tripId: string }) {
         ) : null}
 
         {activeTab === "route" ? (
-          <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-6 text-sm text-slate-600 dark:text-slate-300">
-            Route planner loading in next module ({routeStops.length} stops loaded).
-          </div>
+          <RoutePlanner isTripClosed={isTripClosed} />
         ) : null}
 
         {activeTab === "expenses" ? (
