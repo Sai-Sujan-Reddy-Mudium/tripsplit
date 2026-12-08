@@ -15,6 +15,8 @@ import { TripWorkspaceSkeleton } from "@/components/ui/Skeleton";
 import { MembersAttendancePanel } from "@/components/trip/MembersAttendancePanel";
 import { RoutePlanner } from "@/components/route/RoutePlanner";
 import { QuickExpenseModal } from "@/components/expense/QuickExpenseModal";
+import { ExpenseFeed } from "@/components/expense/ExpenseFeed";
+import { LiveBalanceHeader } from "@/components/balance/LiveBalanceHeader";
 import { useTripStore } from "@/store/useTripStore";
 
 type WorkspaceTab = "route" | "expenses" | "members";
@@ -157,6 +159,8 @@ export function TripWorkspace({ tripId }: { tripId: string }) {
       </header>
 
       <main className="mx-auto w-full max-w-6xl flex-1 space-y-6 px-4 py-6 sm:px-6 lg:px-8">
+        <LiveBalanceHeader />
+
         {/* Tab Bar */}
         <div
           role="tablist"
@@ -219,9 +223,11 @@ export function TripWorkspace({ tripId }: { tripId: string }) {
         ) : null}
 
         {activeTab === "expenses" ? (
-          <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-6 text-sm text-slate-600 dark:text-slate-300">
-            Expense feed loading in next module ({expenses.length} expenses loaded).
-          </div>
+          <ExpenseFeed
+            isAdmin={isAdmin}
+            isTripClosed={isTripClosed}
+            onOpenAddExpense={() => setIsExpenseModalOpen(true)}
+          />
         ) : null}
       </main>
 
