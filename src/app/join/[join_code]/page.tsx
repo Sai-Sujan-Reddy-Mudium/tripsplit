@@ -5,17 +5,11 @@ import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { ArrowLeft, CalendarClock, UserPlus } from "lucide-react";
 import { DEMO_JOIN_CODE, DEMO_TRIP, DEMO_TRIP_ID } from "@/lib/demoSeedData";
+import { toDatetimeLocalValue } from "@/lib/dateUtils";
 import { createClient } from "@/lib/supabase/client";
 import { getErrorMessage, isSupabaseConfigured } from "@/lib/supabase/helpers";
 import { useTripStore } from "@/store/useTripStore";
 import type { Trip, TripMember } from "@/types/database";
-
-function toLocalDatetimeInput(date: Date): string {
-  const pad = (n: number) => String(n).padStart(2, "0");
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(
-    date.getDate()
-  )}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
-}
 
 export default function JoinTripPage() {
   const params = useParams<{ join_code: string }>();
@@ -29,7 +23,7 @@ export default function JoinTripPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [displayName, setDisplayName] = useState("");
   const [joinedAtLocal, setJoinedAtLocal] = useState(() =>
-    toLocalDatetimeInput(new Date())
+    toDatetimeLocalValue(new Date())
   );
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);

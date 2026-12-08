@@ -241,9 +241,9 @@ export function TripWorkspace({ tripId }: { tripId: string }) {
             role="tab"
             aria-selected={activeTab === "route"}
             onClick={() => setActiveTab("route")}
-            className="inline-flex items-center justify-center gap-1 whitespace-nowrap rounded-lg px-1.5 py-2 text-[11px] font-semibold text-slate-600 hover:bg-[var(--surface-muted)] dark:text-slate-300 sm:gap-1.5 sm:px-4 sm:text-xs"
+            className="inline-flex items-center justify-center gap-1 whitespace-nowrap rounded-lg px-1 py-2 text-[10.5px] font-semibold text-slate-600 hover:bg-[var(--surface-muted)] dark:text-slate-300 sm:gap-1.5 sm:px-4 sm:text-xs"
           >
-            <Route className="h-3.5 w-3.5 shrink-0" />
+            <Route className="h-3 w-3 shrink-0 sm:h-3.5 sm:w-3.5" />
             Route ({routeStops.length})
           </button>
           <button
@@ -254,9 +254,9 @@ export function TripWorkspace({ tripId }: { tripId: string }) {
             role="tab"
             aria-selected={activeTab === "expenses"}
             onClick={() => setActiveTab("expenses")}
-            className="inline-flex items-center justify-center gap-1 whitespace-nowrap rounded-lg px-1.5 py-2 text-[11px] font-semibold text-slate-600 hover:bg-[var(--surface-muted)] dark:text-slate-300 sm:gap-1.5 sm:px-4 sm:text-xs"
+            className="inline-flex items-center justify-center gap-1 whitespace-nowrap rounded-lg px-1 py-2 text-[10.5px] font-semibold text-slate-600 hover:bg-[var(--surface-muted)] dark:text-slate-300 sm:gap-1.5 sm:px-4 sm:text-xs"
           >
-            <Receipt className="h-3.5 w-3.5 shrink-0" />
+            <Receipt className="h-3 w-3 shrink-0 sm:h-3.5 sm:w-3.5" />
             Expenses ({expenses.length})
           </button>
           <button
@@ -267,9 +267,9 @@ export function TripWorkspace({ tripId }: { tripId: string }) {
             role="tab"
             aria-selected={activeTab === "members"}
             onClick={() => setActiveTab("members")}
-            className="inline-flex items-center justify-center gap-1 whitespace-nowrap rounded-lg px-1.5 py-2 text-[11px] font-semibold text-slate-600 hover:bg-[var(--surface-muted)] dark:text-slate-300 sm:gap-1.5 sm:px-4 sm:text-xs"
+            className="inline-flex items-center justify-center gap-1 whitespace-nowrap rounded-lg px-1 py-2 text-[10.5px] font-semibold text-slate-600 hover:bg-[var(--surface-muted)] dark:text-slate-300 sm:gap-1.5 sm:px-4 sm:text-xs"
           >
-            <Users className="h-3.5 w-3.5 shrink-0" />
+            <Users className="h-3 w-3 shrink-0 sm:h-3.5 sm:w-3.5" />
             Members ({members.length})
           </button>
           <button
@@ -280,9 +280,9 @@ export function TripWorkspace({ tripId }: { tripId: string }) {
             role="tab"
             aria-selected={activeTab === "settlement"}
             onClick={() => setActiveTab("settlement")}
-            className="inline-flex items-center justify-center gap-1 whitespace-nowrap rounded-lg px-1.5 py-2 text-[11px] font-semibold text-slate-600 hover:bg-[var(--surface-muted)] dark:text-slate-300 sm:gap-1.5 sm:px-4 sm:text-xs"
+            className="inline-flex items-center justify-center gap-1 whitespace-nowrap rounded-lg px-1 py-2 text-[10.5px] font-semibold text-slate-600 hover:bg-[var(--surface-muted)] dark:text-slate-300 sm:gap-1.5 sm:px-4 sm:text-xs"
           >
-            <Scale className="h-3.5 w-3.5 shrink-0" />
+            <Scale className="h-3 w-3 shrink-0 sm:h-3.5 sm:w-3.5" />
             Settle
           </button>
 
@@ -292,20 +292,20 @@ export function TripWorkspace({ tripId }: { tripId: string }) {
             style={{ clipPath: tabClip }}
             className="ts-tabs-active-copy pointer-events-none absolute inset-0 grid grid-cols-4 p-1 sm:flex"
           >
-            <span className="inline-flex items-center justify-center gap-1 whitespace-nowrap rounded-lg bg-teal-700 px-1.5 py-2 text-[11px] font-semibold text-white sm:gap-1.5 sm:px-4 sm:text-xs">
-              <Route className="h-3.5 w-3.5 shrink-0" />
+            <span className="inline-flex items-center justify-center gap-1 whitespace-nowrap rounded-lg bg-teal-700 px-1 py-2 text-[10.5px] font-semibold text-white sm:gap-1.5 sm:px-4 sm:text-xs">
+              <Route className="h-3 w-3 shrink-0 sm:h-3.5 sm:w-3.5" />
               Route ({routeStops.length})
             </span>
-            <span className="inline-flex items-center justify-center gap-1 whitespace-nowrap rounded-lg bg-teal-700 px-1.5 py-2 text-[11px] font-semibold text-white sm:gap-1.5 sm:px-4 sm:text-xs">
-              <Receipt className="h-3.5 w-3.5 shrink-0" />
+            <span className="inline-flex items-center justify-center gap-1 whitespace-nowrap rounded-lg bg-teal-700 px-1 py-2 text-[10.5px] font-semibold text-white sm:gap-1.5 sm:px-4 sm:text-xs">
+              <Receipt className="h-3 w-3 shrink-0 sm:h-3.5 sm:w-3.5" />
               Expenses ({expenses.length})
             </span>
-            <span className="inline-flex items-center justify-center gap-1 whitespace-nowrap rounded-lg bg-teal-700 px-1.5 py-2 text-[11px] font-semibold text-white sm:gap-1.5 sm:px-4 sm:text-xs">
-              <Users className="h-3.5 w-3.5 shrink-0" />
+            <span className="inline-flex items-center justify-center gap-1 whitespace-nowrap rounded-lg bg-teal-700 px-1 py-2 text-[10.5px] font-semibold text-white sm:gap-1.5 sm:px-4 sm:text-xs">
+              <Users className="h-3 w-3 shrink-0 sm:h-3.5 sm:w-3.5" />
               Members ({members.length})
             </span>
-            <span className="inline-flex items-center justify-center gap-1 whitespace-nowrap rounded-lg bg-teal-700 px-1.5 py-2 text-[11px] font-semibold text-white sm:gap-1.5 sm:px-4 sm:text-xs">
-              <Scale className="h-3.5 w-3.5 shrink-0" />
+            <span className="inline-flex items-center justify-center gap-1 whitespace-nowrap rounded-lg bg-teal-700 px-1 py-2 text-[10.5px] font-semibold text-white sm:gap-1.5 sm:px-4 sm:text-xs">
+              <Scale className="h-3 w-3 shrink-0 sm:h-3.5 sm:w-3.5" />
               Settle
             </span>
           </div>

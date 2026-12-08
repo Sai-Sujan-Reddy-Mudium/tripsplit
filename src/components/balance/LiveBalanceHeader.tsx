@@ -84,10 +84,10 @@ export function LiveBalanceHeader() {
 
   return (
     <section className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 sm:p-5">
-      <div className="grid gap-3 sm:grid-cols-12 sm:items-center">
+      <div className="grid gap-3 lg:grid-cols-12 lg:items-center">
         {/* Viewer Net Status Card */}
         <div
-          className={`ts-balance-pill rounded-xl border px-4 py-3 sm:col-span-5 ${viewerToneClass}`}
+          className={`ts-balance-pill rounded-xl border px-4 py-3 lg:col-span-4 ${viewerToneClass}`}
         >
           <div className="flex items-center justify-between gap-2">
             <p className="text-[11px] font-semibold uppercase tracking-wider opacity-80">
@@ -138,10 +138,10 @@ export function LiveBalanceHeader() {
         </div>
 
         {/* Trip Spend & Paid/Consumed Snapshot */}
-        <div className="grid grid-cols-2 gap-3 sm:col-span-5">
-          <div className="rounded-xl border border-[var(--border)] bg-[var(--background)] px-3.5 py-2.5">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:col-span-6">
+          <div className="min-w-0 rounded-xl border border-[var(--border)] bg-[var(--background)] px-3.5 py-2.5">
             <dt className="flex items-center gap-1.5 text-[11px] text-slate-500 dark:text-slate-400">
-              <Wallet className="h-3.5 w-3.5" />
+              <Wallet className="h-3.5 w-3.5 shrink-0" />
               Total Trip Spend
             </dt>
             <dd className="mt-1 font-mono text-sm font-bold tabular-nums sm:text-base">
@@ -149,7 +149,7 @@ export function LiveBalanceHeader() {
             </dd>
           </div>
 
-          <div className="rounded-xl border border-[var(--border)] bg-[var(--background)] px-3.5 py-2.5">
+          <div className="min-w-0 rounded-xl border border-[var(--border)] bg-[var(--background)] px-3.5 py-2.5">
             <dt className="text-[11px] text-slate-500 dark:text-slate-400">
               Your Paid / Share
             </dt>
@@ -167,7 +167,7 @@ export function LiveBalanceHeader() {
           </div>
         </div>
 
-        <div className="flex justify-end sm:col-span-2">
+        <div className="flex justify-end lg:col-span-2">
           <button
             type="button"
             onClick={() => setIsExpanded((prev) => !prev)}

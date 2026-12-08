@@ -9,6 +9,7 @@ import {
   Search,
   Trash2,
 } from "lucide-react";
+import { formatShortDateTime } from "@/lib/dateUtils";
 import { formatPaise } from "@/lib/financeEngine";
 import { useTripStore } from "@/store/useTripStore";
 import type { ExpenseCategory } from "@/types/database";
@@ -194,15 +195,7 @@ export function ExpenseFeed({
                 (currentUserId !== null &&
                   expense.created_by === currentUserId));
 
-            const formattedDate = new Date(expense.expense_date).toLocaleString(
-              "en-IN",
-              {
-                day: "2-digit",
-                month: "short",
-                hour: "2-digit",
-                minute: "2-digit",
-              }
-            );
+            const formattedDate = formatShortDateTime(expense.expense_date);
 
             return (
               <li

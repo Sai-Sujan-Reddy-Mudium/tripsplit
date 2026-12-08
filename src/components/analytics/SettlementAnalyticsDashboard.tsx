@@ -24,6 +24,7 @@ import {
   RotateCcw,
   Scale,
 } from "lucide-react";
+import { formatShortUtcDay } from "@/lib/dateUtils";
 import {
   computeTripAnalytics,
   formatPaise,
@@ -43,16 +44,6 @@ const CATEGORY_META: Record<
   shopping: { label: "Shopping", color: "#db2777" },
   other: { label: "Other", color: "#64748b" },
 };
-
-function formatShortDay(isoDate: string): string {
-  const date = new Date(`${isoDate}T00:00:00Z`);
-  if (Number.isNaN(date.getTime())) return isoDate;
-  return date.toLocaleDateString("en-IN", {
-    day: "2-digit",
-    month: "short",
-    timeZone: "UTC",
-  });
-}
 
 export function SettlementAnalyticsDashboard({
   isAdmin,
@@ -101,7 +92,7 @@ export function SettlementAnalyticsDashboard({
 
   const dailyChartData = analytics.dailyTrend.map((d) => ({
     date: d.date,
-    label: formatShortDay(d.date),
+    label: formatShortUtcDay(d.date),
     amount: d.totalPaise / 100,
     totalPaise: d.totalPaise,
   }));

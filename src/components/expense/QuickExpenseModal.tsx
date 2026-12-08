@@ -3,6 +3,10 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { AlertTriangle, CheckSquare, ShieldAlert, X } from "lucide-react";
 import {
+  formatShortDate,
+  getDefaultTripDatetimeLocal,
+} from "@/lib/dateUtils";
+import {
   calculateEqualSplit,
   formatPaise,
   getEligibleMembers,
@@ -22,21 +26,6 @@ const CATEGORIES: Array<{ value: ExpenseCategory; label: string }> = [
   { value: "other", label: "Other" },
 ];
 
-function getDefaultExpenseDatetimeLocal(
-  startDate: string,
-  endDate: string
-): string {
-  const now = new Date();
-  const pad = (n: number) => String(n).padStart(2, "0");
-  const todayStr = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(
-    now.getDate()
-  )}`;
-
-  if (todayStr < startDate) return `${startDate}T12:00`;
-  if (todayStr > endDate) return `${endDate}T12:00`;
-  return `${todayStr}T${pad(now.getHours())}:${pad(now.getMinutes())}`;
-}
-
 function getTemporalExclusionReason(
   member: TripMember,
   expenseDateIso: string
@@ -47,16 +36,10 @@ function getTemporalExclusionReason(
 
   if (Number.isNaN(expenseMs) || Number.isNaN(joinedMs)) return null;
   if (expenseMs < joinedMs) {
-    return `Joined ${new Date(member.joined_at).toLocaleDateString("en-IN", {
-      day: "2-digit",
-      month: "short",
-    })}`;
+    return `Joined ${formatShortDate(member.joined_at)}`;
   }
   if (leftMs !== null && expenseMs > leftMs && member.left_at) {
-    return `Left ${new Date(member.left_at).toLocaleDateString("en-IN", {
-      day: "2-digit",
-      month: "short",
-    })}`;
+    return `Left ${formatShortDate(member.left_at)}`;
   }
   return null;
 }
@@ -93,7 +76,7 @@ export function QuickExpenseModal({
   useEffect(() => {
     if (isOpen && trip) {
       setShouldRender(true);
-      const defaultDateLocal = getDefaultExpenseDatetimeLocal(
+      const defaultDateLocal = getDefaultTripDatetimeLocal(
         trip.start_date,
         trip.end_date
       );

@@ -17,6 +17,10 @@ import {
   Trash2,
 } from "lucide-react";
 import {
+  formatShortDateTime,
+  toDatetimeLocalValue,
+} from "@/lib/dateUtils";
+import {
   insertRouteStopAfter,
   moveRouteStop,
   normalizeRouteStops,
@@ -48,32 +52,14 @@ function formatDuration(mins: number | null): string | null {
 }
 
 function formatStopWindow(stop: RouteStop): string | null {
-  const fmt = (iso: string) => {
-    const d = new Date(iso);
-    if (Number.isNaN(d.getTime())) return iso;
-    return d.toLocaleString("en-IN", {
-      day: "2-digit",
-      month: "short",
-      hour: "2-digit",
-      minute: "2-digit",
-    });
-  };
   if (stop.arrival_time && stop.departure_time) {
-    return `${fmt(stop.arrival_time)} → ${fmt(stop.departure_time)}`;
+    return `${formatShortDateTime(stop.arrival_time)} → ${formatShortDateTime(
+      stop.departure_time
+    )}`;
   }
-  if (stop.departure_time) return `Depart ${fmt(stop.departure_time)}`;
-  if (stop.arrival_time) return `Arrive ${fmt(stop.arrival_time)}`;
+  if (stop.departure_time) return `Depart ${formatShortDateTime(stop.departure_time)}`;
+  if (stop.arrival_time) return `Arrive ${formatShortDateTime(stop.arrival_time)}`;
   return null;
-}
-
-function toDatetimeLocal(iso: string | null): string {
-  if (!iso) return "";
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return "";
-  const pad = (n: number) => String(n).padStart(2, "0");
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(
-    d.getHours()
-  )}:${pad(d.getMinutes())}`;
 }
 
 export function RoutePlanner({ isTripClosed }: { isTripClosed: boolean }) {
@@ -222,8 +208,8 @@ export function RoutePlanner({ isTripClosed }: { isTripClosed: boolean }) {
   const startEditing = (stop: RouteStop) => {
     setEditingStopId(stop.id);
     setEditLocation(stop.location_name);
-    setEditArrival(toDatetimeLocal(stop.arrival_time));
-    setEditDeparture(toDatetimeLocal(stop.departure_time));
+    setEditArrival(toDatetimeLocalValue(stop.arrival_time));
+    setEditDeparture(toDatetimeLocalValue(stop.departure_time));
     setEditDuration(
       stop.stay_duration_mins !== null ? String(stop.stay_duration_mins) : ""
     );
@@ -292,6 +278,7 @@ export function RoutePlanner({ isTripClosed }: { isTripClosed: boolean }) {
           <input
             type="text"
             required
+            autoFocus
             value={newLocation}
             onChange={(e) => setNewLocation(e.target.value)}
             placeholder="e.g. Jodhpur"
@@ -412,7 +399,7 @@ export function RoutePlanner({ isTripClosed }: { isTripClosed: boolean }) {
                 }}
               >
                 {/* Stop Card */}
-                <article className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 sm:p-5">
+                <article className="relative z-10 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 sm:p-5">
                   <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                     <div className="flex min-w-0 items-start gap-3">
                       <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-teal-700 text-xs font-bold text-white">

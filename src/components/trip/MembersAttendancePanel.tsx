@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import {
   Check,
   Copy,
@@ -11,27 +11,12 @@ import {
   UserPlus,
   Users,
 } from "lucide-react";
+import {
+  formatShortDateTime,
+  getDefaultTripDatetimeLocal,
+} from "@/lib/dateUtils";
 import { useTripStore } from "@/store/useTripStore";
 import type { MemberRole, TripMember } from "@/types/database";
-
-function formatShortDateTime(iso: string): string {
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return iso;
-  return date.toLocaleString("en-IN", {
-    day: "2-digit",
-    month: "short",
-    hour: "2-digit",
-    minute: "2-digit",
-  });
-}
-
-function toDatetimeLocalValue(isoOrDate: string | Date): string {
-  const d = isoOrDate instanceof Date ? isoOrDate : new Date(isoOrDate);
-  const pad = (n: number) => String(n).padStart(2, "0");
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(
-    d.getHours()
-  )}:${pad(d.getMinutes())}`;
-}
 
 export function MembersAttendancePanel({
   isAdmin,
@@ -53,13 +38,24 @@ export function MembersAttendancePanel({
   const [newName, setNewName] = useState("");
   const [newRole, setNewRole] = useState<MemberRole>("member");
   const [newJoinedAt, setNewJoinedAt] = useState(() =>
-    trip ? `${trip.start_date}T09:00` : toDatetimeLocalValue(new Date())
+    trip
+      ? getDefaultTripDatetimeLocal(trip.start_date, trip.end_date, {
+          defaultTime: "09:00",
+        })
+      : ""
   );
 
   const [exitTargetId, setExitTargetId] = useState<string | null>(null);
-  const [exitLeftAt, setExitLeftAt] = useState(() =>
-    toDatetimeLocalValue(new Date())
-  );
+  const [exitLeftAt, setExitLeftAt] = useState("");
+
+  useEffect(() => {
+    if (!trip) return;
+    setNewJoinedAt(
+      getDefaultTripDatetimeLocal(trip.start_date, trip.end_date, {
+        defaultTime: "09:00",
+      })
+    );
+  }, [trip]);
 
   if (!trip) return null;
 
@@ -304,7 +300,16 @@ export function MembersAttendancePanel({
                               setExitTargetId(
                                 isEditingExit ? null : member.id
                               );
-                              setExitLeftAt(toDatetimeLocalValue(new Date()));
+                              setExitLeftAt(
+                                getDefaultTripDatetimeLocal(
+                                  trip.start_date,
+                                  trip.end_date,
+                                  {
+                                    defaultTime: "18:00",
+                                    minIso: member.joined_at,
+                                  }
+                                )
+                              );
                             }}
                             className="ts-press inline-flex items-center gap-1 rounded-lg border border-amber-300/70 px-2.5 py-1.5 text-xs font-medium text-amber-800 hover:bg-amber-50 dark:border-amber-700/60 dark:text-amber-300 dark:hover:bg-amber-950/40"
                           >
