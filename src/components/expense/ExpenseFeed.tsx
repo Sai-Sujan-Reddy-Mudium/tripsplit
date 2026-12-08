@@ -45,6 +45,7 @@ export function ExpenseFeed({
   const members = useTripStore((s) => s.members);
   const expenses = useTripStore((s) => s.expenses);
   const expenseSplits = useTripStore((s) => s.expenseSplits);
+  const activeMemberId = useTripStore((s) => s.activeMemberId);
   const currentUserId = useTripStore((s) => s.currentUserId);
   const deleteExpense = useTripStore((s) => s.deleteExpense);
 
@@ -187,7 +188,9 @@ export function ExpenseFeed({
             const canDelete =
               !isTripClosed &&
               (isAdmin ||
-                trip.is_demo ||
+                (trip.is_demo &&
+                  activeMemberId !== null &&
+                  expense.paid_by_member_id === activeMemberId) ||
                 (currentUserId !== null &&
                   expense.created_by === currentUserId));
 

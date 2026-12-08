@@ -78,11 +78,13 @@ export function TripWorkspace({ tripId }: { tripId: string }) {
 
   useEffect(() => {
     void loadTrip(tripId);
-    const unsubscribe = subscribeToTrip(tripId);
-    return () => {
-      unsubscribe();
-    };
-  }, [tripId, loadTrip, subscribeToTrip]);
+  }, [tripId, loadTrip]);
+
+  // Subscribe to Realtime only after loadTrip confirms live Supabase state
+  useEffect(() => {
+    if (!trip?.id || isOfflineDemo) return;
+    return subscribeToTrip(trip.id);
+  }, [trip?.id, isOfflineDemo, subscribeToTrip]);
 
   // Auto-focus Settlement & Analytics tab if trip becomes closed
   useEffect(() => {
@@ -122,8 +124,9 @@ export function TripWorkspace({ tripId }: { tripId: string }) {
     );
   }
 
-  const activeMember =
-    members.find((m) => m.id === activeMemberId) ?? members[0] ?? null;
+  const activeMember = activeMemberId
+    ? members.find((m) => m.id === activeMemberId) ?? null
+    : null;
   const isAdmin = activeMember?.role === "admin";
   const isTripClosed = trip.status === "closed";
 

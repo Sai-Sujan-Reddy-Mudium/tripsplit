@@ -127,6 +127,30 @@ function resolveDefaultViewerId(
   return firstAdmin?.id ?? members[0]?.id ?? null;
 }
 
+function isRpcMissingError(error: { code?: string; message?: string }): boolean {
+  const code = error.code ?? "";
+  const msg = (error.message ?? "").toLowerCase();
+  return (
+    code === "42883" ||
+    code === "PGRST202" ||
+    msg.includes("could not find the function") ||
+    msg.includes("does not exist")
+  );
+}
+
+function guardTripEditable(state: TripStoreState): boolean {
+  if (!state.trip) return false;
+  if (state.trip.status === "closed") {
+    state.pushToast({
+      kind: "error",
+      title: "Trip is closed",
+      description: "Reopen the trip before modifying members, route, or expenses.",
+    });
+    return false;
+  }
+  return true;
+}
+
 export const useTripStore = create<TripStoreState>((set, get) => ({
   trip: null,
   members: [],
@@ -174,7 +198,7 @@ export const useTripStore = create<TripStoreState>((set, get) => ({
     }),
 
   loadTrip: async (tripId) => {
-    set({ isLoading: true, error: null });
+    set({ isLoading: true, isOfflineDemo: false, error: null });
 
     const loadOfflineDemoFallback = (notice?: string) => {
       const members = sortMembers(DEMO_MEMBERS);
@@ -398,21 +422,20 @@ export const useTripStore = create<TripStoreState>((set, get) => ({
             set((state) => ({
               expenses: sortExpenses(upsertById(state.expenses, nextExpense)),
             }));
-            // Sync any newly inserted splits for this expense
+            // Merge splits if present; never wipe Realtime-arrived splits with an empty fetch
             const { data } = await supabase
               .from("expense_splits")
               .select("*")
               .eq("expense_id", nextExpense.id);
-            if (data) {
+            if (data && data.length > 0) {
               const incoming = data as ExpenseSplit[];
-              set((state) => ({
-                expenseSplits: [
-                  ...state.expenseSplits.filter(
-                    (s) => s.expense_id !== nextExpense.id
-                  ),
-                  ...incoming,
-                ],
-              }));
+              set((state) => {
+                let merged = state.expenseSplits;
+                for (const split of incoming) {
+                  merged = upsertById(merged, split);
+                }
+                return { expenseSplits: merged };
+              });
             }
           }
         }
@@ -451,7 +474,7 @@ export const useTripStore = create<TripStoreState>((set, get) => ({
 
   addMember: async ({ display_name, role = "member", joined_at }) => {
     const state = get();
-    if (!state.trip) return null;
+    if (!guardTripEditable(state) || !state.trip) return null;
 
     const trimmed = display_name.trim();
     if (!trimmed) {
@@ -518,6 +541,7 @@ export const useTripStore = create<TripStoreState>((set, get) => ({
 
   updateMemberRole: async (memberId, role) => {
     const state = get();
+    if (!guardTripEditable(state)) return;
     const target = state.members.find((m) => m.id === memberId);
     if (!target) return;
 
@@ -567,6 +591,7 @@ export const useTripStore = create<TripStoreState>((set, get) => ({
 
   markMemberLeft: async (memberId, leftAt) => {
     const state = get();
+    if (!guardTripEditable(state)) return;
     const target = state.members.find((m) => m.id === memberId);
     if (!target) return;
 
@@ -625,6 +650,7 @@ export const useTripStore = create<TripStoreState>((set, get) => ({
 
   reactivateMember: async (memberId) => {
     const state = get();
+    if (!guardTripEditable(state)) return;
     const target = state.members.find((m) => m.id === memberId);
     if (!target) return;
 
@@ -713,7 +739,7 @@ export const useTripStore = create<TripStoreState>((set, get) => ({
 
   upsertRouteStops: async (normalizedStops, deletedStopIds = []) => {
     const state = get();
-    if (!state.trip) return false;
+    if (!guardTripEditable(state) || !state.trip) return false;
 
     const reindexed = normalizedStops.map((stop, index) => ({
       ...stop,
@@ -766,7 +792,7 @@ export const useTripStore = create<TripStoreState>((set, get) => ({
 
   addExpenseWithSplits: async (input) => {
     const state = get();
-    if (!state.trip) return null;
+    if (!guardTripEditable(state) || !state.trip) return null;
 
     const expenseId = crypto.randomUUID();
     const nowIso = new Date().toISOString();
@@ -808,28 +834,65 @@ export const useTripStore = create<TripStoreState>((set, get) => ({
     set({ isMutating: true });
     try {
       const supabase = createClient();
-      const { data: insertedExpense, error: expenseError } = await supabase
-        .from("expenses")
-        .insert(newExpense)
-        .select("*")
-        .single<Expense>();
-      if (expenseError) throw expenseError;
+      let insertedExpense: Expense | null = null;
+      let persistedSplits: ExpenseSplit[] = newSplits;
 
-      const { data: insertedSplits, error: splitsError } = await supabase
-        .from("expense_splits")
-        .insert(newSplits)
-        .select("*");
-      if (splitsError) {
-        // Roll back expense row if split insertion fails
-        await supabase.from("expenses").delete().eq("id", expenseId);
-        throw splitsError;
+      const { data: rpcExpense, error: rpcError } = await supabase.rpc(
+        "create_expense_with_splits",
+        {
+          p_id: expenseId,
+          p_trip_id: state.trip.id,
+          p_title: newExpense.title,
+          p_amount_paise: newExpense.amount_paise,
+          p_category: newExpense.category,
+          p_expense_date: newExpense.expense_date,
+          p_is_fixed_upfront: newExpense.is_fixed_upfront,
+          p_paid_by_member_id: newExpense.paid_by_member_id,
+          p_split_type: newExpense.split_type,
+          p_splits: newSplits.map((s) => ({
+            id: s.id,
+            member_id: s.member_id,
+            owed_amount_paise: s.owed_amount_paise,
+          })),
+        }
+      );
+
+      if (!rpcError && rpcExpense) {
+        insertedExpense = rpcExpense as Expense;
+      } else if (rpcError && !isRpcMissingError(rpcError)) {
+        throw rpcError;
+      } else {
+        // Fallback when migration 002 RPC is not yet deployed on remote DB
+        const { data: fallbackExpense, error: expenseError } = await supabase
+          .from("expenses")
+          .insert(newExpense)
+          .select("*")
+          .single<Expense>();
+        if (expenseError) throw expenseError;
+
+        const { data: insertedSplits, error: splitsError } = await supabase
+          .from("expense_splits")
+          .insert(newSplits)
+          .select("*");
+        if (splitsError) {
+          await supabase.from("expenses").delete().eq("id", expenseId);
+          throw splitsError;
+        }
+        insertedExpense = fallbackExpense;
+        if (insertedSplits) {
+          persistedSplits = insertedSplits as ExpenseSplit[];
+        }
+      }
+
+      if (!insertedExpense) {
+        throw new Error("Expense creation returned empty result.");
       }
 
       set((prev) => ({
-        expenses: sortExpenses(upsertById(prev.expenses, insertedExpense)),
+        expenses: sortExpenses(upsertById(prev.expenses, insertedExpense!)),
         expenseSplits: [
           ...prev.expenseSplits.filter((s) => s.expense_id !== expenseId),
-          ...((insertedSplits ?? newSplits) as ExpenseSplit[]),
+          ...persistedSplits,
         ],
         isMutating: false,
       }));
@@ -852,6 +915,7 @@ export const useTripStore = create<TripStoreState>((set, get) => ({
 
   deleteExpense: async (expenseId) => {
     const state = get();
+    if (!guardTripEditable(state)) return;
     const target = state.expenses.find((e) => e.id === expenseId);
     if (!target) return;
 
