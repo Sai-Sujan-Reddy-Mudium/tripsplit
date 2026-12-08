@@ -8,6 +8,11 @@
   --border: #e2e8f0;
   --accent: #0f766e;
   --accent-foreground: #ffffff;
+
+  /* Calibrated motion tokens (animate skill) */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
 }
 
 @media (prefers-color-scheme: dark) {
@@ -31,13 +36,74 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
+/* Tactile button press feedback (animate/RECIPES.md) */
+.ts-press {
+  transition: transform 160ms var(--ease-out);
+}
+
+.ts-press:active {
+  transform: scale(0.97);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .ts-hover-lift {
+    transition: transform 180ms var(--ease-out);
+  }
+  .ts-hover-lift:hover {
+    transform: translateY(-1px);
+  }
+}
+
+/* Modal and backdrop transitions */
+.ts-modal-backdrop {
+  opacity: 0;
+  transition: opacity 250ms var(--ease-out);
+}
+
+.ts-modal-backdrop[data-open="true"] {
+  opacity: 1;
+}
+
+.ts-modal-panel {
+  opacity: 0;
+  transform: scale(0.96);
+  transform-origin: center;
+  transition:
+    opacity 250ms var(--ease-out),
+    transform 250ms var(--ease-out);
+}
+
+.ts-modal-panel[data-open="true"] {
+  opacity: 1;
+  transform: scale(1);
+}
+
+/* Toast notifications */
+.ts-toast {
+  opacity: 0;
+  transform: translateY(12px);
+  transition:
+    opacity 250ms ease,
+    transform 250ms ease;
+}
+
+.ts-toast[data-mounted="true"] {
+  opacity: 1;
+  transform: translateY(0);
+}
+
 @media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
-    scroll-behavior: auto !important;
+  .ts-press:active,
+  .ts-hover-lift:hover,
+  .ts-modal-panel,
+  .ts-toast {
+    transform: none !important;
+  }
+
+  .ts-modal-backdrop,
+  .ts-modal-panel,
+  .ts-toast {
+    transition-property: opacity !important;
+    transition-duration: 150ms !important;
   }
 }
