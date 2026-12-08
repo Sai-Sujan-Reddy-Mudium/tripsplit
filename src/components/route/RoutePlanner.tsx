@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useLayoutEffect, useRef, useState, type FormEvent } from "react";
 import {
   ArrowDown,
   ArrowUp,
@@ -95,6 +95,66 @@ export function RoutePlanner({ isTripClosed }: { isTripClosed: boolean }) {
   const [editDeparture, setEditDeparture] = useState("");
   const [editDuration, setEditDuration] = useState("");
   const [editNotes, setEditNotes] = useState("");
+
+  const stopRefs = useRef<Map<string, HTMLDivElement>>(new Map());
+  const prevTopsRef = useRef<Map<string, number>>(new Map());
+  const prevIdsRef = useRef<Set<string>>(new Set());
+
+  // Interruptible WAAPI FLIP animation on route stop insertion & reordering
+  useLayoutEffect(() => {
+    const nextTops = new Map<string, number>();
+    const nextIds = new Set<string>();
+    const prefersReducedMotion =
+      typeof window !== "undefined" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    for (const stop of routeStops) {
+      nextIds.add(stop.id);
+      const el = stopRefs.current.get(stop.id);
+      if (!el) continue;
+
+      const currentTop = el.getBoundingClientRect().top;
+      nextTops.set(stop.id, currentTop);
+
+      const prevTop = prevTopsRef.current.get(stop.id);
+      const isNewStop =
+        prevIdsRef.current.size > 0 && !prevIdsRef.current.has(stop.id);
+
+      if (prevTop !== undefined) {
+        const deltaY = prevTop - currentTop;
+        if (Math.abs(deltaY) > 0.5 && !prefersReducedMotion) {
+          el.getAnimations().forEach((anim) => anim.cancel());
+          el.animate(
+            [
+              { transform: `translateY(${deltaY}px)` },
+              { transform: "translateY(0)" },
+            ],
+            {
+              duration: 240,
+              easing: "cubic-bezier(0.23, 1, 0.32, 1)",
+            }
+          );
+        }
+      } else if (isNewStop) {
+        el.getAnimations().forEach((anim) => anim.cancel());
+        el.animate(
+          prefersReducedMotion
+            ? [{ opacity: 0 }, { opacity: 1 }]
+            : [
+                { opacity: 0, transform: "scale(0.95) translateY(-6px)" },
+                { opacity: 1, transform: "scale(1) translateY(0)" },
+              ],
+          {
+            duration: prefersReducedMotion ? 150 : 220,
+            easing: "cubic-bezier(0.23, 1, 0.32, 1)",
+          }
+        );
+      }
+    }
+
+    prevTopsRef.current = nextTops;
+    prevIdsRef.current = nextIds;
+  }, [routeStops]);
 
   if (!trip) return null;
 
@@ -210,7 +270,7 @@ export function RoutePlanner({ isTripClosed }: { isTripClosed: boolean }) {
   const renderInsertForm = () => (
     <form
       onSubmit={handleInsertSubmit}
-      className="my-3 rounded-2xl border border-teal-600/40 bg-teal-50/50 p-4 dark:border-teal-500/40 dark:bg-teal-950/20"
+      className="ts-panel-reveal my-3 rounded-2xl border border-teal-600/40 bg-teal-50/50 p-4 dark:border-teal-500/40 dark:bg-teal-950/20"
     >
       <div className="flex items-center justify-between pb-2">
         <h4 className="text-xs font-semibold uppercase tracking-wider text-teal-800 dark:text-teal-300">
@@ -341,7 +401,16 @@ export function RoutePlanner({ isTripClosed }: { isTripClosed: boolean }) {
             const isEditing = editingStopId === stop.id;
 
             return (
-              <div key={stop.id}>
+              <div
+                key={stop.id}
+                ref={(node) => {
+                  if (node) {
+                    stopRefs.current.set(stop.id, node);
+                  } else {
+                    stopRefs.current.delete(stop.id);
+                  }
+                }}
+              >
                 {/* Stop Card */}
                 <article className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 sm:p-5">
                   <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
@@ -433,7 +502,7 @@ export function RoutePlanner({ isTripClosed }: { isTripClosed: boolean }) {
                   {isEditing ? (
                     <form
                       onSubmit={handleSaveEdit}
-                      className="mt-4 grid gap-3 border-t border-[var(--border)] pt-4 sm:grid-cols-12"
+                      className="ts-panel-reveal mt-4 grid gap-3 border-t border-[var(--border)] pt-4 sm:grid-cols-12"
                     >
                       <div className="sm:col-span-4">
                         <label className="block text-xs font-medium text-slate-600 dark:text-slate-300">

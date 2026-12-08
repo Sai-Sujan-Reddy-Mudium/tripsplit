@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { ChevronDown, ChevronUp, TrendingDown, TrendingUp, Wallet } from "lucide-react";
 import { calculateMemberBalances, formatPaise } from "@/lib/financeEngine";
 import { useTripStore } from "@/store/useTripStore";
@@ -13,6 +13,8 @@ export function LiveBalanceHeader() {
   const activeMemberId = useTripStore((s) => s.activeMemberId);
 
   const [isExpanded, setIsExpanded] = useState(false);
+  const statusPillRef = useRef<HTMLSpanElement | null>(null);
+  const prevNetKeyRef = useRef<string | null>(null);
 
   const balances = useMemo(
     () => calculateMemberBalances(members, expenses, expenseSplits),
@@ -24,11 +26,45 @@ export function LiveBalanceHeader() {
     [expenses]
   );
 
+  const viewerBalance =
+    balances.find((b) => b.memberId === activeMemberId) ?? balances[0] ?? null;
+
+  // Subtle, interruptible confirmation pulse on net-balance state changes (no initial delay)
+  useEffect(() => {
+    const key = viewerBalance
+      ? `${viewerBalance.memberId}:${viewerBalance.netBalancePaise}`
+      : null;
+    if (prevNetKeyRef.current === null) {
+      prevNetKeyRef.current = key;
+      return;
+    }
+    if (prevNetKeyRef.current === key) return;
+    prevNetKeyRef.current = key;
+
+    const el = statusPillRef.current;
+    if (!el) return;
+    const prefersReducedMotion =
+      typeof window !== "undefined" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    el.getAnimations().forEach((anim) => anim.cancel());
+    el.animate(
+      prefersReducedMotion
+        ? [{ opacity: 0.7 }, { opacity: 1 }]
+        : [
+            { opacity: 0.75, transform: "scale(0.95)" },
+            { opacity: 1, transform: "scale(1)" },
+          ],
+      {
+        duration: prefersReducedMotion ? 140 : 200,
+        easing: "cubic-bezier(0.23, 1, 0.32, 1)",
+      }
+    );
+  }, [viewerBalance]);
+
   if (!trip) return null;
 
   const currency = trip.base_currency;
-  const viewerBalance =
-    balances.find((b) => b.memberId === activeMemberId) ?? balances[0] ?? null;
 
   const creditors = balances
     .filter((b) => b.netBalancePaise > 0)
@@ -51,11 +87,31 @@ export function LiveBalanceHeader() {
       <div className="grid gap-3 sm:grid-cols-12 sm:items-center">
         {/* Viewer Net Status Card */}
         <div
-          className={`rounded-xl border px-4 py-3 sm:col-span-5 ${viewerToneClass}`}
+          className={`ts-balance-pill rounded-xl border px-4 py-3 sm:col-span-5 ${viewerToneClass}`}
         >
-          <p className="text-[11px] font-semibold uppercase tracking-wider opacity-80">
-            {viewerBalance ? `${viewerBalance.displayName} Net Status` : "Your Net Status"}
-          </p>
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-[11px] font-semibold uppercase tracking-wider opacity-80">
+              {viewerBalance ? `${viewerBalance.displayName} Net Status` : "Your Net Status"}
+            </p>
+            {viewerBalance ? (
+              <span
+                ref={statusPillRef}
+                className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide ${
+                  viewerBalance.status === "owed"
+                    ? "bg-emerald-600/15 text-emerald-800 dark:text-emerald-200"
+                    : viewerBalance.status === "owes"
+                    ? "bg-rose-600/15 text-rose-800 dark:text-rose-200"
+                    : "bg-slate-500/15 text-slate-700 dark:text-slate-300"
+                }`}
+              >
+                {viewerBalance.status === "owed"
+                  ? "Owed"
+                  : viewerBalance.status === "owes"
+                  ? "Owes"
+                  : "Settled"}
+              </span>
+            ) : null}
+          </div>
           {viewerBalance ? (
             <div className="mt-1 flex items-baseline justify-between gap-2">
               <span
@@ -134,7 +190,7 @@ export function LiveBalanceHeader() {
       </div>
 
       {isExpanded ? (
-        <div className="mt-4 grid gap-4 border-t border-[var(--border)] pt-4 md:grid-cols-2">
+        <div className="ts-panel-reveal mt-4 grid gap-4 border-t border-[var(--border)] pt-4 md:grid-cols-2">
           {/* Who is owed */}
           <div className="rounded-xl border border-[var(--border)] bg-[var(--background)] p-3.5">
             <h3 className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-emerald-700 dark:text-emerald-400">

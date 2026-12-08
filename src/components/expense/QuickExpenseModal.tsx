@@ -76,6 +76,7 @@ export function QuickExpenseModal({
   const isMutating = useTripStore((s) => s.isMutating);
   const addExpenseWithSplits = useTripStore((s) => s.addExpenseWithSplits);
 
+  const [shouldRender, setShouldRender] = useState(isOpen);
   const [mountedOpen, setMountedOpen] = useState(false);
   const [title, setTitle] = useState("");
   const [amountInput, setAmountInput] = useState("");
@@ -88,35 +89,39 @@ export function QuickExpenseModal({
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [exactInputs, setExactInputs] = useState<Record<string, string>>({});
 
-  // Reset form defaults whenever modal opens
+  // Interruptible enter/exit lifecycle so closing animates out before unmount
   useEffect(() => {
-    if (!isOpen || !trip) {
-      setMountedOpen(false);
-      return;
+    if (isOpen && trip) {
+      setShouldRender(true);
+      const defaultDateLocal = getDefaultExpenseDatetimeLocal(
+        trip.start_date,
+        trip.end_date
+      );
+      const defaultIso = new Date(defaultDateLocal).toISOString();
+      const initialEligible = getEligibleMembers(members, defaultIso, {
+        isFixedUpfront: false,
+      }).map((m) => m.id);
+
+      setTitle("");
+      setAmountInput("");
+      setCategory("food");
+      setExpenseDateLocal(defaultDateLocal);
+      setIsFixedUpfront(false);
+      setPaidByMemberId(activeMemberId ?? members[0]?.id ?? "");
+      setSplitType("equal");
+      setAdminOverride(false);
+      setSelectedIds(initialEligible);
+      setExactInputs({});
+
+      const frame = requestAnimationFrame(() => setMountedOpen(true));
+      return () => cancelAnimationFrame(frame);
     }
 
-    const defaultDateLocal = getDefaultExpenseDatetimeLocal(
-      trip.start_date,
-      trip.end_date
-    );
-    const defaultIso = new Date(defaultDateLocal).toISOString();
-    const initialEligible = getEligibleMembers(members, defaultIso, {
-      isFixedUpfront: false,
-    }).map((m) => m.id);
-
-    setTitle("");
-    setAmountInput("");
-    setCategory("food");
-    setExpenseDateLocal(defaultDateLocal);
-    setIsFixedUpfront(false);
-    setPaidByMemberId(activeMemberId ?? members[0]?.id ?? "");
-    setSplitType("equal");
-    setAdminOverride(false);
-    setSelectedIds(initialEligible);
-    setExactInputs({});
-
-    const frame = requestAnimationFrame(() => setMountedOpen(true));
-    return () => cancelAnimationFrame(frame);
+    setMountedOpen(false);
+    const timer = window.setTimeout(() => {
+      setShouldRender(false);
+    }, 280);
+    return () => window.clearTimeout(timer);
   }, [isOpen, trip, members, activeMemberId]);
 
   // Close on Escape
@@ -195,7 +200,7 @@ export function QuickExpenseModal({
     return validateExactSplits(parsedAmountPaise, entries);
   }, [splitType, parsedAmountPaise, selectedIds, exactInputs]);
 
-  if (!isOpen || !trip) return null;
+  if (!shouldRender || !trip) return null;
 
   const toggleMember = (member: TripMember) => {
     const eligibleByTime =

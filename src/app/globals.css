@@ -54,28 +54,74 @@ body {
   }
 }
 
-/* Modal and backdrop transitions */
+/* Modal backdrop */
 .ts-modal-backdrop {
   opacity: 0;
-  transition: opacity 250ms var(--ease-out);
+  transition: opacity 220ms var(--ease-out);
 }
 
 .ts-modal-backdrop[data-open="true"] {
   opacity: 1;
 }
 
+/* Mobile bottom drawer (<640px) -> Desktop centered modal (>=640px) */
 .ts-modal-panel {
   opacity: 0;
-  transform: scale(0.96);
+  transform: translateY(100%);
   transform-origin: center;
   transition:
-    opacity 250ms var(--ease-out),
-    transform 250ms var(--ease-out);
+    opacity 220ms var(--ease-out),
+    transform 280ms var(--ease-drawer);
 }
 
 .ts-modal-panel[data-open="true"] {
   opacity: 1;
-  transform: scale(1);
+  transform: translateY(0);
+}
+
+@media (min-width: 640px) {
+  .ts-modal-panel {
+    transform: scale(0.95);
+    transition:
+      opacity 220ms var(--ease-out),
+      transform 220ms var(--ease-out);
+  }
+
+  .ts-modal-panel[data-open="true"] {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+/* Inline panel & expandable section entrance (GPU transform + opacity only) */
+.ts-panel-reveal {
+  opacity: 1;
+  transform: scale(1) translateY(0);
+  transform-origin: top center;
+  transition:
+    opacity 200ms var(--ease-out),
+    transform 200ms var(--ease-out);
+}
+
+@starting-style {
+  .ts-panel-reveal {
+    opacity: 0;
+    transform: scale(0.97) translateY(-4px);
+  }
+}
+
+/* Live net-balance status pill color & state transitions */
+.ts-balance-pill {
+  transition:
+    background-color 200ms ease,
+    border-color 200ms ease,
+    color 200ms ease,
+    transform 200ms var(--ease-out);
+}
+
+/* Tab indicator clip-path color sweep (animate/RECIPES.md) */
+.ts-tabs-active-copy {
+  transition: clip-path 220ms var(--ease-in-out);
 }
 
 /* Toast notifications */
@@ -96,14 +142,20 @@ body {
   .ts-press:active,
   .ts-hover-lift:hover,
   .ts-modal-panel,
+  .ts-panel-reveal,
   .ts-toast {
     transform: none !important;
   }
 
   .ts-modal-backdrop,
   .ts-modal-panel,
+  .ts-panel-reveal,
   .ts-toast {
     transition-property: opacity !important;
     transition-duration: 150ms !important;
+  }
+
+  .ts-tabs-active-copy {
+    transition-duration: 0ms !important;
   }
 }
